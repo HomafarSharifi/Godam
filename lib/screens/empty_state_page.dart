@@ -3,9 +3,10 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 /// The reference-backed content for one of the four empty tabs.
 class EmptyStatePage extends StatelessWidget {
-  const EmptyStatePage({super.key, required this.state});
+  const EmptyStatePage({super.key, required this.state, this.onAction});
 
   final EmptyStateKind state;
+  final VoidCallback? onAction;
 
   static const _textDark = Color(0xFF1C1A15);
   static const _textMuted = Color(0xFF645F50);
@@ -117,9 +118,7 @@ class EmptyStatePage extends StatelessWidget {
                   width: content.buttonWidth,
                   height: 50,
                   child: FilledButton(
-                    // Figma shows these action affordances, but provides no
-                    // verified destination or behavior for them yet.
-                    onPressed: null,
+                    onPressed: onAction,
                     style: FilledButton.styleFrom(
                       backgroundColor: _teal,
                       foregroundColor: Colors.white,

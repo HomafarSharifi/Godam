@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:godam/data/godam_repository.dart';
+import 'package:godam/data/models.dart';
 import 'package:godam/main.dart';
 import 'package:godam/screens/home_screen.dart';
 import 'package:godam/screens/onboarding_screen.dart';
@@ -11,6 +13,21 @@ import 'package:godam/screens/registration_screen.dart';
 import 'package:godam/screens/splash_screen.dart';
 import 'package:godam/widgets/apple_linear_progress.dart';
 import 'package:godam/widgets/onboarding_frame_background.dart';
+
+class _EmptyRepository extends GodamRepository {
+  @override
+  Future<List<InventoryItem>> items() async => [];
+  @override
+  Future<List<ExpenseRecord>> expenses() async => [];
+  @override
+  Future<List<Map<String, Object?>>> sales() async => [];
+  @override
+  Future<Map<String, int>> summary() async => {
+    'items': 0,
+    'expenses': 0,
+    'sales': 0,
+  };
+}
 
 void main() {
   testWidgets('renders the responsive Splash frame and local artwork', (
@@ -311,7 +328,10 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         home: const RegistrationScreen(),
-        routes: {HomeScreen.routeName: (_) => const HomeScreen()},
+        routes: {
+          HomeScreen.routeName: (_) =>
+              HomeScreen(repository: _EmptyRepository()),
+        },
       ),
     );
     await tester.pump();
@@ -387,7 +407,9 @@ void main() {
   ) async {
     await tester.binding.setSurfaceSize(const Size(393, 852));
     addTearDown(() => tester.binding.setSurfaceSize(null));
-    await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+    await tester.pumpWidget(
+      MaterialApp(home: HomeScreen(repository: _EmptyRepository())),
+    );
     await tester.pump();
 
     const titles = [
@@ -431,7 +453,9 @@ void main() {
 
     for (final size in [const Size(320, 568), const Size(432, 932)]) {
       await tester.binding.setSurfaceSize(size);
-      await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
+      await tester.pumpWidget(
+        MaterialApp(home: HomeScreen(repository: _EmptyRepository())),
+      );
       await tester.pump();
 
       expect(find.text('خوش آمدید به گدام'), findsOneWidget);

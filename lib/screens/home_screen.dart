@@ -1,21 +1,22 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import 'empty_state_page.dart';
+import '../data/godam_repository.dart';
+import 'record_form_screen.dart';
+import 'record_tab_page.dart';
 
 /// Main shell for the four reference empty states.
 /// Tabs are ordered right to left: Home, Inventory, Expenses, Sales.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  const HomeScreen({super.key, this.repository});
+  final GodamRepository? repository;
 
   static const routeName = '/home';
-  static const bottomNavigationKey =
-      ValueKey('home-bottom-navigation');
+  static const bottomNavigationKey = ValueKey('home-bottom-navigation');
 
-  static ValueKey<String> tabKey(int index) =>
-      ValueKey('home-tab-$index');
+  static ValueKey<String> tabKey(int index) => ValueKey('home-tab-$index');
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -25,7 +26,6 @@ class _HomeScreenState extends State<HomeScreen> {
   static const _background = Color(0xFFFBFAF6);
   static const _header = Colors.white;
   static const _primary = Color(0xFF008081);
-  static const _primaryDark = Color(0xFF004D4D);
   static const _activeText = Color(0xFF006667);
   static const _pillFill = Color(0xFFE6F5F5);
   static const _pillBorder = Color(0xFF99D6D6);
@@ -55,6 +55,39 @@ class _HomeScreenState extends State<HomeScreen> {
   ];
 
   int _selectedTab = 0;
+  late final GodamRepository _repository;
+  final ValueNotifier<int> _dataRevision = ValueNotifier(0);
+
+  @override
+  void initState() {
+    super.initState();
+    _repository = widget.repository ?? GodamRepository();
+  }
+
+  @override
+  void dispose() {
+    _dataRevision.dispose();
+    super.dispose();
+  }
+
+  Future<void> _addItem() async {
+    final saved = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => RecordFormScreen(
+          kind: RecordFormKind.item,
+          repository: _repository,
+        ),
+      ),
+    );
+    if (saved == true) {
+      _dataRevision.value++;
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('با موفقیت ذخیره شد.')));
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -78,11 +111,30 @@ class _HomeScreenState extends State<HomeScreen> {
                 Expanded(
                   child: IndexedStack(
                     index: _selectedTab,
-                    children: const [
-                      EmptyStatePage(state: EmptyStateKind.home),
-                      EmptyStatePage(state: EmptyStateKind.inventory),
-                      EmptyStatePage(state: EmptyStateKind.expenses),
-                      EmptyStatePage(state: EmptyStateKind.sales),
+                    children: [
+                      DashboardPage(
+                        repository: _repository,
+                        onAddItem: _addItem,
+                        revision: _dataRevision,
+                      ),
+                      RecordTabPage(
+                        kind: EmptyStateKind.inventory,
+                        repository: _repository,
+                        revision: _dataRevision,
+                        onChanged: () => _dataRevision.value++,
+                      ),
+                      RecordTabPage(
+                        kind: EmptyStateKind.expenses,
+                        repository: _repository,
+                        revision: _dataRevision,
+                        onChanged: () => _dataRevision.value++,
+                      ),
+                      RecordTabPage(
+                        kind: EmptyStateKind.sales,
+                        repository: _repository,
+                        revision: _dataRevision,
+                        onChanged: () => _dataRevision.value++,
+                      ),
                     ],
                   ),
                 ),
@@ -96,68 +148,66 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-Widget _buildHeader() {
-  return Container(
-    height: 120,
-    color: _header, // White background across the header
-    child: Align(
-      alignment: const Alignment(0, 0.5),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 32),
-        child: Row(
-          children: [
-            _buildMenuMark(),
-            const Spacer(),
-            _buildNotificationMark(),
-          ],
+  Widget _buildHeader() {
+    return Container(
+      height: 120,
+      color: _header, // White background across the header
+      child: Align(
+        alignment: const Alignment(0, 0.5),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 32),
+          child: Row(
+            children: [
+              _buildMenuMark(),
+              const Spacer(),
+              _buildNotificationMark(),
+            ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-Widget _buildMenuMark() {
-  return InkWell(
-    onTap: () {
-    },
-    child: SizedBox(
-      width: 40,
-      height: 40,
-      child: Center(
-        child: SvgPicture.asset(
-          'assets/Icons/Menu/menu.svg',
-          width: 24,
-          height: 24,
-          fit: BoxFit.contain,
-        ),
-      ),
-    ),
-  );
-}
-
-  Widget _buildNotificationMark() {
-  return Material(
-    color: _pillFill,
-    shape: const CircleBorder(),
-    child: InkWell(
-      onTap: () {
-      },
-      customBorder: const CircleBorder(),
+  Widget _buildMenuMark() {
+    return InkWell(
+      onTap: () {},
       child: SizedBox(
         width: 40,
         height: 40,
         child: Center(
           child: SvgPicture.asset(
-            'assets/Icons/Menu/bell.svg',
+            'assets/Icons/Menu/menu.svg',
             width: 24,
             height: 24,
             fit: BoxFit.contain,
           ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
+
+  Widget _buildNotificationMark() {
+    return Material(
+      color: _pillFill,
+      shape: const CircleBorder(),
+      child: InkWell(
+        onTap: () {},
+        customBorder: const CircleBorder(),
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Center(
+            child: SvgPicture.asset(
+              'assets/Icons/Menu/bell.svg',
+              width: 24,
+              height: 24,
+              fit: BoxFit.contain,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _buildBottomNavigation() {
     return Center(
@@ -168,14 +218,14 @@ Widget _buildMenuMark() {
               : 252.0;
 
           // Four equal slots occupy the available bar width.
-          final slotWidth = width  / _tabs.length;
+          final slotWidth = width / _tabs.length;
 
           const activeWidth = 54.0;
           const activeHeight = 48.0;
 
           final activeLeft =
               width -
-              (( _selectedTab + 1) * slotWidth) +
+              ((_selectedTab + 1) * slotWidth) +
               (slotWidth - activeWidth) / 2;
 
           return SizedBox(
@@ -242,10 +292,7 @@ Widget _buildMenuMark() {
           borderRadius: BorderRadius.circular(24),
           child: ExcludeSemantics(
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                vertical: 4,
-                horizontal: 2,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 mainAxisSize: MainAxisSize.min,
@@ -256,10 +303,8 @@ Widget _buildMenuMark() {
                     child: SvgPicture.asset(
                       selected ? tab.selectedIcon : tab.icon,
                       fit: BoxFit.contain,
-                      placeholderBuilder: (_) => const SizedBox(
-                        width: 22,
-                        height: 22,
-                      ),
+                      placeholderBuilder: (_) =>
+                          const SizedBox(width: 22, height: 22),
                       errorBuilder: (context, error, stackTrace) {
                         debugPrint(
                           'Failed to load navigation SVG: '
@@ -284,9 +329,7 @@ Widget _buildMenuMark() {
                     style: TextStyle(
                       fontFamily: _kalameh,
                       fontSize: 10,
-                      fontWeight: selected
-                          ? FontWeight.w600
-                          : FontWeight.w300,
+                      fontWeight: selected ? FontWeight.w600 : FontWeight.w300,
                       color: selected ? _activeText : _primary,
                     ),
                   ),
