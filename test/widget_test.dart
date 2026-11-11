@@ -22,11 +22,19 @@ class _EmptyRepository extends GodamRepository {
   @override
   Future<List<Map<String, Object?>>> sales() async => [];
   @override
-  Future<Map<String, int>> summary() async => {
+  Future<Map<String, int>> summary({DateTime? from}) async => {
     'items': 0,
     'expenses': 0,
     'sales': 0,
   };
+  @override
+  Future<Map<String, List<Map<String, Object?>>>> dashboardBreakdowns({
+    DateTime? from,
+  }) async => {'sales': [], 'expenses': []};
+  @override
+  Future<List<Map<String, Object?>>> dashboardRecentActivity({
+    int limit = 2,
+  }) async => [];
 }
 
 void main() {

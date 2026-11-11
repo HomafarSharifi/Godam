@@ -97,11 +97,19 @@ class MemoryRepository extends GodamRepository {
   }
 
   @override
-  Future<Map<String, int>> summary() async => {
+  Future<Map<String, int>> summary({DateTime? from}) async => {
     'items': inventory.length,
     'expenses': costs.fold(0, (sum, e) => sum + e.amount),
     'sales': 0,
   };
+  @override
+  Future<Map<String, List<Map<String, Object?>>>> dashboardBreakdowns({
+    DateTime? from,
+  }) async => {'sales': [], 'expenses': []};
+  @override
+  Future<List<Map<String, Object?>>> dashboardRecentActivity({
+    int limit = 2,
+  }) async => [];
 }
 
 void main() {
@@ -113,9 +121,11 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
-        home: RecordTabPage(
-          kind: EmptyStateKind.inventory,
-          repository: repository,
+        home: Scaffold(
+          body: RecordTabPage(
+            kind: EmptyStateKind.inventory,
+            repository: repository,
+          ),
         ),
       ),
     );
@@ -130,14 +140,14 @@ void main() {
     await tester.enterText(fields.at(3), '6');
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
-    expect(find.text('برنج'), findsOneWidget);
+    expect(find.text('برنج'), findsNWidgets(2));
 
-    await tester.tap(find.text('برنج'));
+    await tester.tap(find.text('برنج').last);
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'برنج ممتاز');
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
-    expect(find.text('برنج ممتاز'), findsOneWidget);
+    expect(find.text('برنج ممتاز'), findsNWidgets(2));
 
     await tester.tap(find.byIcon(Icons.delete_outline));
     await tester.pumpAndSettle();
@@ -155,29 +165,38 @@ void main() {
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
       MaterialApp(
-        home: RecordTabPage(
-          kind: EmptyStateKind.expenses,
-          repository: repository,
+        home: Scaffold(
+          body: RecordTabPage(
+            kind: EmptyStateKind.expenses,
+            repository: repository,
+          ),
         ),
       ),
     );
     await tester.pumpAndSettle();
     await tester.tap(find.text('ثبت مصارف'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     expect(find.text('این بخش را پر کنید.'), findsOneWidget);
     await tester.enterText(find.byType(TextFormField).first, '1.25');
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('1.25'), findsOneWidget);
-    await tester.tap(find.textContaining('1.25'));
+    expect(tester.takeException(), isNull);
+    expect(find.text('1.25'), findsNWidgets(2));
+    await tester.tap(find.textContaining('1.25').last);
     await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
     await tester.enterText(find.byType(TextFormField).first, '2.50');
     await tester.tap(find.text('ذخیره'));
     await tester.pumpAndSettle();
-    expect(find.textContaining('2.50'), findsOneWidget);
-    await tester.tap(find.byIcon(Icons.delete_outline));
+    expect(tester.takeException(), isNull);
+    expect(find.text('2.50'), findsNWidgets(2));
+    await tester.tap(find.byTooltip('گزینه‌های مصرف').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('حذف').first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('حذف').last);
     await tester.pumpAndSettle();
@@ -203,9 +222,11 @@ void main() {
       addTearDown(() => tester.binding.setSurfaceSize(null));
       await tester.pumpWidget(
         MaterialApp(
-          home: RecordTabPage(
-            kind: EmptyStateKind.sales,
-            repository: repository,
+          home: Scaffold(
+            body: RecordTabPage(
+              kind: EmptyStateKind.sales,
+              repository: repository,
+            ),
           ),
         ),
       );
@@ -215,7 +236,7 @@ void main() {
       await tester.enterText(find.byType(TextFormField).first, '2');
       await tester.tap(find.text('ذخیره'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('5.00'), findsOneWidget);
+      expect(find.text('5.00'), findsNWidgets(2));
       expect(repository.inventory.single.quantity, 3);
       await tester.tap(find.byIcon(Icons.delete_outline));
       await tester.pumpAndSettle();

@@ -109,7 +109,7 @@ class GodamRepository {
 
   Future<List<Map<String, Object?>>> sales() async =>
       (await (await _db).rawQuery(
-        'SELECT s.id, s.date, s.total, COUNT(l.id) AS line_count FROM sales s LEFT JOIN sale_lines l ON l.sale_id=s.id GROUP BY s.id ORDER BY s.date DESC, s.id DESC',
+        '''SELECT s.id, s.date, s.total, COUNT(l.id) AS line_count, GROUP_CONCAT(l.item_name, ', ') AS items FROM sales s LEFT JOIN sale_lines l ON l.sale_id=s.id GROUP BY s.id ORDER BY s.date DESC, s.id DESC''',
       ));
 
   Future<void> deleteSale(int id) async {
@@ -144,7 +144,7 @@ class GodamRepository {
     });
   }
 
-  Future<Map<String, int>> summary() async {
+  Future<Map<String, int>> summary({DateTime? from}) async {
     final db = await _db;
     final stock =
         Sqflite.firstIntValue(
@@ -153,14 +153,62 @@ class GodamRepository {
         0;
     final expense =
         Sqflite.firstIntValue(
-          await db.rawQuery('SELECT COALESCE(SUM(amount),0) FROM expenses'),
+          await db.rawQuery(
+            'SELECT COALESCE(SUM(amount),0) FROM expenses${from == null ? '' : ' WHERE date >= ?'}',
+            from == null ? null : [from.toIso8601String()],
+          ),
         ) ??
         0;
     final sales =
         Sqflite.firstIntValue(
-          await db.rawQuery('SELECT COALESCE(SUM(total),0) FROM sales'),
+          await db.rawQuery(
+            'SELECT COALESCE(SUM(total),0) FROM sales${from == null ? '' : ' WHERE date >= ?'}',
+            from == null ? null : [from.toIso8601String()],
+          ),
         ) ??
         0;
     return {'items': stock, 'expenses': expense, 'sales': sales};
+  }
+
+  Future<Map<String, List<Map<String, Object?>>>> dashboardBreakdowns({
+    DateTime? from,
+  }) async {
+    final db = await _db;
+    final sales = await db.rawQuery('''
+      SELECT item_name AS label, SUM(subtotal) AS amount
+      FROM sale_lines
+      JOIN sales ON sales.id = sale_lines.sale_id
+      ${from == null ? '' : 'WHERE sales.date >= ?'}
+      GROUP BY item_id, item_name
+      ORDER BY amount DESC
+      LIMIT 6
+    ''', from == null ? null : [from.toIso8601String()]);
+    final expenses = await db.rawQuery('''
+      SELECT category AS label, SUM(amount) AS amount
+      FROM expenses
+      ${from == null ? '' : 'WHERE date >= ?'}
+      GROUP BY category
+      ORDER BY amount DESC
+      LIMIT 6
+    ''', from == null ? null : [from.toIso8601String()]);
+    return {'sales': sales, 'expenses': expenses};
+  }
+
+  Future<List<Map<String, Object?>>> dashboardRecentActivity({
+    int limit = 2,
+  }) async {
+    final db = await _db;
+    return db.rawQuery(
+      '''
+      SELECT 'sale' AS kind, 'فروش ثبت شد' AS label, total AS amount, date, id
+      FROM sales
+      UNION ALL
+      SELECT 'expense' AS kind, category AS label, amount, date, id
+      FROM expenses
+      ORDER BY date DESC, id DESC
+      LIMIT ?
+      ''',
+      [limit],
+    );
   }
 }
