@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../data/godam_repository.dart';
@@ -11,9 +11,11 @@ import 'record_tab_page.dart';
 
 /// Main navigation shell for dashboard, inventory, expenses, and sales.
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key, this.repository});
+  const HomeScreen({super.key, this.repository, this.userName, this.shopName});
 
   final GodamRepository? repository;
+  final String? userName;
+  final String? shopName;
   static const routeName = '/home';
   static const bottomNavigationKey = ValueKey('home-bottom-navigation');
   static ValueKey<String> tabKey(int index) => ValueKey('home-tab-$index');
@@ -76,6 +78,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       repository: _repository,
                       revision: _dataRevision,
                       onAddItem: _addItem,
+                      userName: widget.userName,
                     ),
                     RecordTabPage(
                       kind: EmptyStateKind.inventory,

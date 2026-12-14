@@ -9,6 +9,26 @@ class GodamRepository {
   final GodamDatabase _source;
   Future<Database> get _db => _source.database;
 
+  Future<Map<String, String>?> profile() async {
+    final rows = await (await _db).query('app_profile', where: 'id = 1');
+    if (rows.isEmpty) return null;
+    return {
+      'userName': rows.first['user_name'] as String,
+      'shopName': rows.first['shop_name'] as String,
+    };
+  }
+
+  Future<void> saveProfile({
+    required String userName,
+    required String shopName,
+  }) async {
+    await (await _db).insert(
+      'app_profile',
+      {'id': 1, 'user_name': userName, 'shop_name': shopName},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
+
   Future<List<InventoryItem>> items() async => (await (await _db).query(
     'items',
     orderBy: 'name COLLATE NOCASE',

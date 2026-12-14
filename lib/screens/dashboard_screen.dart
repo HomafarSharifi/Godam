@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/foundation.dart';
 
 import '../data/godam_repository.dart';
@@ -11,11 +11,13 @@ class DashboardScreen extends StatefulWidget {
     required this.repository,
     required this.revision,
     required this.onAddItem,
+    this.userName,
   });
 
   final GodamRepository repository;
   final ValueListenable<int> revision;
   final VoidCallback onAddItem;
+  final String? userName;
 
   @override
   State<DashboardScreen> createState() => _DashboardScreenState();
@@ -83,105 +85,114 @@ class _DashboardScreenState extends State<DashboardScreen> {
       final sales = totals['sales']!;
       final expenses = totals['expenses']!;
       final net = sales - expenses;
-      return Directionality(
-        textDirection: TextDirection.rtl,
-        child: SingleChildScrollView(
-          key: const ValueKey('dashboard-populated-scroll'),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  const Text(
-                    'سلام',
-                    textAlign: TextAlign.right,
-                    style: TextStyle(
-                      fontFamily: 'Kalameh',
-                      fontSize: 20,
-                      fontWeight: FontWeight.w600,
-                      color: godamInk,
+      final today = DateTime.now();
+      final persianDate = _persianDate(today);
+      return PopulatedScreenTheme(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SingleChildScrollView(
+            key: const ValueKey('dashboard-populated-scroll'),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Column(
+                  // In an RTL vertical Column, `end` is the physical left.
+                  // `start` places the greeting and date on the right.
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'سلام${widget.userName?.trim().isNotEmpty == true ? ' ${widget.userName!.trim()}' : ''}',
+                      textAlign: TextAlign.right,
+                      style: TextStyle(
+                        fontFamily: 'Kalameh',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w400,
+                        color: godamInk,
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    'امروز، ${DateTime.now().year}/${DateTime.now().month}/${DateTime.now().day}',
-                    textAlign: TextAlign.right,
-                    style: const TextStyle(
-                      fontFamily: 'Kalameh',
-                      fontSize: 11,
-                      color: godamMuted,
+                    const SizedBox(height: 2),
+                    Text(
+                      'امروز ${_weekdays[today.weekday - 1]} ${persianDate.$3} ${_months[persianDate.$2 - 1]}',
+                      textAlign: TextAlign.right,
+                      style: const TextStyle(
+                        fontFamily: 'Kalameh',
+                        fontSize: 12,
+                        fontWeight: FontWeight.w300,
+                        color: godamMuted,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 29),
-              Align(
-                alignment: Alignment.centerRight,
-                child: FilterChips(
-                  labels: const ['امسال', 'این ماه', 'امروز'],
-                  selected: _range,
-                  onSelected: (value) => setState(() {
-                    _range = value;
-                    _data = _load();
-                  }),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  SummaryTile(
-                    value: _money(sales),
-                    label: 'فروش',
-                    color: const Color(0xFF1C8B5C),
+                const SizedBox(height: 29),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: FilterChips(
+                    labels: const ['امسال', 'این ماه', 'امروز'],
+                    selected: _range,
+                    onSelected: (value) => setState(() {
+                      _range = value;
+                      _data = _load();
+                    }),
                   ),
-                  SummaryTile(
-                    value: _money(expenses),
-                    label: 'مصارف',
-                    color: const Color(0xFFB07A1E),
-                  ),
-                  SummaryTile(
-                    value: _money(net),
-                    label: 'سود خالص',
-                    color: const Color(0xFF2E75B6),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 37),
-              Row(
-                children: [
-                  Expanded(
-                    child: PopulatedSectionTitle(
-                      _chartType == 0 ? 'پرفروش‌ترین محصولات' : 'بیشترین مصارف',
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    SummaryTile(
+                      value: _money(sales),
+                      label: 'فروش',
+                      color: godamGreen,
                     ),
-                  ),
-                  FilterChips(
-                    labels: const ['فروش', 'مصارف'],
-                    selected: _chartType,
-                    onSelected: (value) => setState(() => _chartType = value),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Container(
-                height: 276,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: godamPaleTeal,
-                  borderRadius: BorderRadius.circular(16),
+                    SummaryTile(
+                      value: _money(expenses),
+                      label: 'مصارف',
+                      color: godamAmber,
+                    ),
+                    SummaryTile(
+                      value: _money(net),
+                      label: 'سود خالص',
+                      color: godamBlue,
+                    ),
+                  ],
                 ),
-                child: _RingGrid(
-                  rows:
-                      data.breakdowns[_chartType == 0 ? 'sales' : 'expenses']!,
+                const SizedBox(height: 37),
+                Row(
+                  children: [
+                    Expanded(
+                      child: PopulatedSectionTitle(
+                        _chartType == 0
+                            ? 'پرفروش‌ترین محصولات'
+                            : 'بیشترین مصارف',
+                      ),
+                    ),
+                    FilterChips(
+                      labels: const ['فروش', 'مصارف'],
+                      selected: _chartType,
+                      onSelected: (value) => setState(() => _chartType = value),
+                    ),
+                  ],
                 ),
-              ),
-              const SizedBox(height: 46),
-              const PopulatedSectionTitle('فعالیت‌های اخیر'),
-              const SizedBox(height: 12),
-              _NetPanel(activities: data.activities),
-            ],
+                const SizedBox(height: 10),
+                Container(
+                  height: 276,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: godamPaleTeal,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: _RingGrid(
+                    rows: data
+                        .breakdowns[_chartType == 0 ? 'sales' : 'expenses']!,
+                  ),
+                ),
+                const SizedBox(height: 46),
+                const PopulatedSectionTitle('فعالیت‌های اخیر'),
+                const SizedBox(height: 12),
+                _NetPanel(activities: data.activities),
+              ],
+            ),
           ),
         ),
       );
@@ -189,6 +200,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
   );
 
   String _money(int cents) => (cents / 100).toStringAsFixed(0);
+}
+
+const _weekdays = [
+  'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه',
+];
+
+const _months = [
+  'حمل', 'ثور', 'جوزا', 'سرطان', 'اسد', 'سنبله',
+  'میزان', 'عقرب', 'قوس', 'جدی', 'دلو', 'حوت',
+];
+
+// Converts a Gregorian date to the Solar Hijri calendar used in Afghanistan.
+(int, int, int) _persianDate(DateTime date) {
+  const gregorianMonthDays = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  var year = date.year;
+  final month = date.month;
+  var solarYear = year <= 1600 ? 0 : 979;
+  year -= year <= 1600 ? 621 : 1600;
+  final adjustedYear = month > 2 ? year + 1 : year;
+  var days = 365 * year + (adjustedYear ~/ 4) - (adjustedYear ~/ 100) +
+      (adjustedYear ~/ 400) + gregorianMonthDays[month - 1] + date.day - 1;
+  solarYear += 33 * (days ~/ 12053);
+  days %= 12053;
+  solarYear += 4 * (days ~/ 1461);
+  days %= 1461;
+  if (days > 365) {
+    solarYear += (days - 1) ~/ 365;
+    days = (days - 1) % 365;
+  }
+  final solarMonth = days < 186 ? 1 + days ~/ 31 : 7 + (days - 186) ~/ 30;
+  final solarDay = days < 186 ? 1 + days % 31 : 1 + (days - 186) % 30;
+  return (solarYear, solarMonth, solarDay);
 }
 
 class _DashboardData {
@@ -240,13 +283,11 @@ class _NetPanel extends StatelessWidget {
         physics: const NeverScrollableScrollPhysics(),
         itemCount: activities.length,
         separatorBuilder: (_, _) =>
-            const Divider(height: 8, color: Color(0xFFB9B5A9), thickness: 0.6),
+            const Divider(height: 8, color: godamDivider, thickness: 0.6),
         itemBuilder: (context, index) {
           final activity = activities[index];
           final isSale = activity['kind'] == 'sale';
-          final color = isSale
-              ? const Color(0xFF1C8B5C)
-              : const Color(0xFFB07A1E);
+          final color = isSale ? godamGreen : godamAmber;
           final date = DateTime.tryParse(activity['date'] as String? ?? '');
           final dateLabel = date == null
               ? ''
@@ -255,30 +296,20 @@ class _NetPanel extends StatelessWidget {
             height: 48,
             child: Row(
               children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        ((activity['amount'] as int) / 100).toStringAsFixed(2),
-                        style: TextStyle(
-                          fontFamily: 'Kalameh',
-                          fontSize: 12,
-                          color: color,
-                        ),
-                      ),
-                      Text(
-                        dateLabel,
-                        style: const TextStyle(
-                          fontFamily: 'Kalameh',
-                          fontSize: 9,
-                          color: godamMuted,
-                        ),
-                      ),
-                    ],
+                Container(
+                  width: 32,
+                  height: 32,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    isSale ? Icons.point_of_sale : Icons.receipt_long_outlined,
+                    color: color,
+                    size: 16,
                   ),
                 ),
+                const SizedBox(width: 10),
                 Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.end,
@@ -301,18 +332,30 @@ class _NetPanel extends StatelessWidget {
                     ),
                   ],
                 ),
-                const SizedBox(width: 10),
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isSale ? Icons.point_of_sale : Icons.receipt_long_outlined,
-                    color: color,
-                    size: 16,
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Text(
+                        ((activity['amount'] as int) / 100).toStringAsFixed(2),
+                        textAlign: TextAlign.left,
+                        style: TextStyle(
+                          fontFamily: 'Kalameh',
+                          fontSize: 12,
+                          color: color,
+                        ),
+                      ),
+                      Text(
+                        dateLabel,
+                        textAlign: TextAlign.left,
+                        style: const TextStyle(
+                          fontFamily: 'Kalameh',
+                          fontSize: 9,
+                          color: godamMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],

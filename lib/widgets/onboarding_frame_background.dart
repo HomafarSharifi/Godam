@@ -1,6 +1,6 @@
 import 'dart:math';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Paints the complete onboarding backdrop, including its animated color edge.
 class OnboardingFrameBackground extends StatefulWidget {

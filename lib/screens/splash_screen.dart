@@ -1,15 +1,18 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../widgets/apple_linear_progress.dart';
+import 'home_screen.dart';
+import 'onboarding_screen.dart';
 
 class SplashScreen extends StatefulWidget {
-  const SplashScreen({super.key, this.dataLoading});
+  const SplashScreen({super.key, this.dataLoading, this.profileLoading});
 
   final Future<void>? dataLoading;
+  final Future<Map<String, String>?>? profileLoading;
 
   static const routeName = '/';
   static const designFrameKey = ValueKey('splash-design-frame');
@@ -40,12 +43,15 @@ class _SplashScreenState extends State<SplashScreen> {
   bool _minimumDisplayComplete = false;
   bool _progressComplete = false;
   bool _navigationStarted = false;
+  bool _profileLoadingComplete = false;
+  Map<String, String>? _savedProfile;
 
   @override
   void initState() {
     super.initState();
 
     _startupWorkComplete = widget.dataLoading == null;
+    _profileLoadingComplete = widget.profileLoading == null;
 
     _minimumDisplayTimer = Timer(SplashScreen._minimumDisplayTime, () {
       _minimumDisplayComplete = true;
@@ -75,6 +81,19 @@ class _SplashScreenState extends State<SplashScreen> {
         },
       );
     }
+    widget.profileLoading?.then<void>(
+      (profile) {
+        if (!mounted) return;
+        _savedProfile = profile;
+        _profileLoadingComplete = true;
+        _advanceWhenReady();
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (!mounted) return;
+        _profileLoadingComplete = true;
+        _advanceWhenReady();
+      },
+    );
   }
 
   void _onProgressComplete() {
@@ -85,6 +104,7 @@ class _SplashScreenState extends State<SplashScreen> {
   void _advanceWhenReady() {
     if (_navigationStarted ||
         !_startupWorkComplete ||
+        !_profileLoadingComplete ||
         !_minimumDisplayComplete ||
         !_progressComplete ||
         !mounted) {
@@ -96,7 +116,14 @@ class _SplashScreenState extends State<SplashScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
 
-      Navigator.of(context).pushReplacementNamed('/onboarding');
+      if (_savedProfile case final profile?) {
+        Navigator.of(context).pushReplacementNamed(
+          HomeScreen.routeName,
+          arguments: profile,
+        );
+      } else {
+        Navigator.of(context).pushReplacementNamed(OnboardingScreen.routeName);
+      }
     });
     WidgetsBinding.instance.scheduleFrame();
   }

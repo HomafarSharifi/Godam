@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
+import '../data/godam_repository.dart';
 import 'home_screen.dart';
 
 class RegistrationScreen extends StatefulWidget {
@@ -48,6 +49,7 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
   bool _acceptedTerms = false;
   bool _showTermsError = false;
+  bool _saving = false;
 
   @override
   void dispose() {
@@ -75,7 +77,8 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
     );
   }
 
-  void _startRegistration() {
+  Future<void> _startRegistration() async {
+    if (_saving) return;
     FocusScope.of(context).unfocus();
 
     final valid = _formKey.currentState?.validate() ?? false;
@@ -86,8 +89,30 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
 
     if (!valid || !_acceptedTerms) return;
 
-    // Replace registration with the home screen.
-    Navigator.of(context).pushReplacementNamed(HomeScreen.routeName);
+    final userName = _usernameController.text.trim();
+    final shopName = _businessController.text.trim();
+    setState(() => _saving = true);
+    try {
+      await GodamRepository().saveProfile(
+        userName: userName,
+        shopName: shopName,
+      );
+    } catch (_) {
+      if (mounted) setState(() => _saving = false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('ذخیره اطلاعات انجام نشد. دوباره تلاش کنید.'),
+          ),
+        );
+      }
+      return;
+    }
+    if (!mounted) return;
+    Navigator.of(context).pushReplacementNamed(
+      HomeScreen.routeName,
+      arguments: {'userName': userName, 'shopName': shopName},
+    );
   }
 
   @override
@@ -167,7 +192,9 @@ class _RegistrationScreenState extends State<RegistrationScreen> {
                                 height: 48,
                                 child: FilledButton(
                                   key: RegistrationScreen.startButtonKey,
-                                  onPressed: _startRegistration,
+                                  onPressed: _saving
+                                      ? null
+                                      : _startRegistration,
                                   style: FilledButton.styleFrom(
                                     backgroundColor: _teal,
                                     foregroundColor: Colors.white,

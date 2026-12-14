@@ -12,7 +12,7 @@ class GodamDatabase {
     final directory = await getApplicationDocumentsDirectory();
     final db = await openDatabase(
       p.join(directory.path, 'godam.db'),
-      version: 1,
+      version: 2,
       onConfigure: (db) async => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: (db, version) async {
         await db.execute('''CREATE TABLE items (
@@ -45,6 +45,20 @@ class GodamDatabase {
           unit_price INTEGER NOT NULL CHECK(unit_price >= 0),
           subtotal INTEGER NOT NULL CHECK(subtotal >= 0)
         )''');
+        await db.execute('''CREATE TABLE app_profile (
+          id INTEGER PRIMARY KEY CHECK(id = 1),
+          user_name TEXT NOT NULL,
+          shop_name TEXT NOT NULL
+        )''');
+      },
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          await db.execute('''CREATE TABLE app_profile (
+            id INTEGER PRIMARY KEY CHECK(id = 1),
+            user_name TEXT NOT NULL,
+            shop_name TEXT NOT NULL
+          )''');
+        }
       },
     );
     _database = db;

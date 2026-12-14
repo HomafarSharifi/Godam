@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 const godamCream = Color(0xFFFBFAF6);
 const godamTeal = Color(0xFF008081);
@@ -8,6 +8,37 @@ const godamPaleTeal = Color(0xFFE6F5F5);
 const godamBorder = Color(0xFFE2E0D8);
 const godamInk = Color(0xFF1C1A15);
 const godamMuted = Color(0xFF645F50);
+const godamGreen = Color(0xFF1C8B5C);
+const godamGreenSurface = Color(0x261C8B5C);
+const godamAmber = Color(0xFFB07A1E);
+const godamAmberSurface = Color(0x26B07A1E);
+const godamBlue = Color(0xFF2E75B6);
+const godamOrange = Color(0xFFFF8D28);
+const godamCyan = Color(0xFF00C0E8);
+const godamDivider = Color(0xFFB9B5A9);
+
+/// Keeps the populated layouts on the reference typeface without changing
+/// typography in empty states or other app flows.
+class PopulatedScreenTheme extends StatelessWidget {
+  const PopulatedScreenTheme({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Theme(
+      data: theme.copyWith(
+        textTheme: theme.textTheme.apply(fontFamily: 'Kalameh'),
+        primaryTextTheme: theme.primaryTextTheme.apply(fontFamily: 'Kalameh'),
+      ),
+      child: DefaultTextStyle.merge(
+        style: const TextStyle(fontFamily: 'Kalameh'),
+        child: child,
+      ),
+    );
+  }
+}
 
 class PopulatedSectionTitle extends StatelessWidget {
   const PopulatedSectionTitle(
