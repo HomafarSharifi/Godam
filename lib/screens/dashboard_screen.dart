@@ -25,7 +25,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<_DashboardData> _data;
-  int _range = 2;
+  int _range = 0;
   int _chartType = 0;
 
   @override
@@ -44,9 +44,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Future<_DashboardData> _load() async {
     final now = DateTime.now();
     final from = switch (_range) {
-      0 => DateTime(now.year, 1, 1),
+      0 => DateTime(now.year, now.month, now.day),
       1 => DateTime(now.year, now.month),
-      _ => DateTime(now.year, now.month, now.day),
+      _ => DateTime(now.year, 1, 1),
     };
     final result = await Future.wait([
       widget.repository.summary(from: from),
@@ -125,16 +125,27 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ],
                 ),
                 const SizedBox(height: 29),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: FilterChips(
-                    labels: const ['امسال', 'این ماه', 'امروز'],
-                    selected: _range,
-                    onSelected: (value) => setState(() {
-                      _range = value;
-                      _data = _load();
-                    }),
-                  ),
+                Row(
+                  children: [
+                    const Text(
+                      'وضعیت کلی',
+                      style: TextStyle(
+                        fontFamily: 'Kalameh',
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: godamInk,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    FilterChips(
+                      labels: const ['امروز', 'این ماه', 'امسال'],
+                      selected: _range,
+                      onSelected: (value) => setState(() {
+                        _range = value;
+                        _data = _load();
+                      }),
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 14),
                 Row(

@@ -45,7 +45,7 @@ class GodamDatabase {
           unit_price INTEGER NOT NULL CHECK(unit_price >= 0),
           subtotal INTEGER NOT NULL CHECK(subtotal >= 0)
         )''');
-        await db.execute('''CREATE TABLE app_profile (
+        await db.execute('''CREATE TABLE IF NOT EXISTS app_profile (
           id INTEGER PRIMARY KEY CHECK(id = 1),
           user_name TEXT NOT NULL,
           shop_name TEXT NOT NULL
@@ -53,7 +53,7 @@ class GodamDatabase {
       },
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) {
-          await db.execute('''CREATE TABLE app_profile (
+          await db.execute('''CREATE TABLE IF NOT EXISTS app_profile (
             id INTEGER PRIMARY KEY CHECK(id = 1),
             user_name TEXT NOT NULL,
             shop_name TEXT NOT NULL

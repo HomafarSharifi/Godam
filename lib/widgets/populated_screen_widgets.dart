@@ -61,7 +61,7 @@ class PopulatedSectionTitle extends StatelessWidget {
           style: const TextStyle(
             fontFamily: 'Kalameh',
             fontSize: 16,
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.bold,
             color: godamInk,
           ),
         ),
