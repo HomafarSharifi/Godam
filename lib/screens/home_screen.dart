@@ -38,13 +38,18 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _addItem() async {
+    await _openRecordForm(RecordFormKind.item);
+  }
+
+  Future<void> _addSale() async {
+    await _openRecordForm(RecordFormKind.sale);
+  }
+
+  Future<void> _openRecordForm(RecordFormKind kind) async {
     final saved = await Navigator.push<bool>(
       context,
       MaterialPageRoute(
-        builder: (_) => RecordFormScreen(
-          kind: RecordFormKind.item,
-          repository: _repository,
-        ),
+        builder: (_) => RecordFormScreen(kind: kind, repository: _repository),
       ),
     );
     if (!mounted || saved != true) return;
@@ -78,6 +83,10 @@ class _HomeScreenState extends State<HomeScreen> {
                       repository: _repository,
                       revision: _dataRevision,
                       onAddItem: _addItem,
+                      onAddSale: _addSale,
+                      onViewActivity: (kind) => setState(
+                        () => _selectedTab = kind == 'expense' ? 2 : 3,
+                      ),
                       userName: widget.userName,
                     ),
                     RecordTabPage(

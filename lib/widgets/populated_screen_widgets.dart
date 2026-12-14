@@ -58,6 +58,7 @@ class PopulatedSectionTitle extends StatelessWidget {
       Expanded(
         child: Text(
           title,
+          textAlign: TextAlign.start,
           style: const TextStyle(
             fontFamily: 'Kalameh',
             fontSize: 16,

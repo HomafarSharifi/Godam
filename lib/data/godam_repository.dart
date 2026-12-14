@@ -22,11 +22,11 @@ class GodamRepository {
     required String userName,
     required String shopName,
   }) async {
-    await (await _db).insert(
-      'app_profile',
-      {'id': 1, 'user_name': userName, 'shop_name': shopName},
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await (await _db).insert('app_profile', {
+      'id': 1,
+      'user_name': userName,
+      'shop_name': shopName,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
   }
 
   Future<List<InventoryItem>> items() async => (await (await _db).query(
@@ -215,20 +215,23 @@ class GodamRepository {
   }
 
   Future<List<Map<String, Object?>>> dashboardRecentActivity({
+    DateTime? from,
     int limit = 2,
   }) async {
     final db = await _db;
     return db.rawQuery(
       '''
       SELECT 'sale' AS kind, 'فروش ثبت شد' AS label, total AS amount, date, id
-      FROM sales
+      FROM sales${from == null ? '' : ' WHERE date >= ?'}
       UNION ALL
       SELECT 'expense' AS kind, category AS label, amount, date, id
-      FROM expenses
+      FROM expenses${from == null ? '' : ' WHERE date >= ?'}
       ORDER BY date DESC, id DESC
       LIMIT ?
       ''',
-      [limit],
+      from == null
+          ? [limit]
+          : [from.toIso8601String(), from.toIso8601String(), limit],
     );
   }
 }

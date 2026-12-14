@@ -11,12 +11,16 @@ class DashboardScreen extends StatefulWidget {
     required this.repository,
     required this.revision,
     required this.onAddItem,
+    required this.onAddSale,
+    required this.onViewActivity,
     this.userName,
   });
 
   final GodamRepository repository;
   final ValueListenable<int> revision;
   final VoidCallback onAddItem;
+  final VoidCallback onAddSale;
+  final ValueChanged<String> onViewActivity;
   final String? userName;
 
   @override
@@ -26,7 +30,6 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   late Future<_DashboardData> _data;
   int _range = 0;
-  int _chartType = 0;
 
   @override
   void initState() {
@@ -50,13 +53,11 @@ class _DashboardScreenState extends State<DashboardScreen> {
     };
     final result = await Future.wait([
       widget.repository.summary(from: from),
-      widget.repository.dashboardBreakdowns(from: from),
-      widget.repository.dashboardRecentActivity(),
+      widget.repository.dashboardRecentActivity(from: from),
     ]);
     return _DashboardData(
       result[0] as Map<String, int>,
-      result[1] as Map<String, List<Map<String, Object?>>>,
-      result[2] as List<Map<String, Object?>>,
+      result[1] as List<Map<String, Object?>>,
     );
   }
 
@@ -124,7 +125,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 29),
+                const SizedBox(height: 44),
                 Row(
                   children: [
                     const Text(
@@ -154,7 +155,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     SummaryTile(
                       value: _money(sales),
                       label: 'فروش',
-                      color: godamGreen,
+                      color: godamBlue,
                     ),
                     SummaryTile(
                       value: _money(expenses),
@@ -164,44 +165,57 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     SummaryTile(
                       value: _money(net),
                       label: 'سود خالص',
-                      color: godamBlue,
+                      color: godamGreen,
                     ),
                   ],
                 ),
-                const SizedBox(height: 37),
-                Row(
-                  children: [
-                    Expanded(
-                      child: PopulatedSectionTitle(
-                        _chartType == 0
-                            ? 'پرفروش‌ترین محصولات'
-                            : 'بیشترین مصارف',
+                if (data.activities.isNotEmpty) ...[
+                  const SizedBox(height: 41),
+                  const PopulatedSectionTitle('فعالیت‌های اخیر'),
+                  const SizedBox(height: 10),
+                  _NetPanel(
+                    activities: data.activities,
+                    onViewAll: () => widget.onViewActivity(
+                      data.activities.first['kind'] as String,
+                    ),
+                  ),
+                  const SizedBox(height: 105),
+                ] else
+                  // Keep the quick actions near the bottom when the activity
+                  // section is omitted, without drawing an empty panel.
+                  const SizedBox(height: 292),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 18),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton(
+                          onPressed: widget.onAddSale,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: godamTeal,
+                            foregroundColor: Colors.white,
+                            minimumSize: const Size.fromHeight(44),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text('ثبت فروش'),
+                        ),
                       ),
-                    ),
-                    FilterChips(
-                      labels: const ['فروش', 'مصارف'],
-                      selected: _chartType,
-                      onSelected: (value) => setState(() => _chartType = value),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  height: 276,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: godamPaleTeal,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: _RingGrid(
-                    rows: data
-                        .breakdowns[_chartType == 0 ? 'sales' : 'expenses']!,
+                      const SizedBox(width: 20),
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: widget.onAddItem,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: godamTeal,
+                            side: const BorderSide(color: godamTeal),
+                            minimumSize: const Size.fromHeight(44),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: const Text('ثبت جنس'),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 46),
-                const PopulatedSectionTitle('فعالیت‌های اخیر'),
-                const SizedBox(height: 12),
-                _NetPanel(activities: data.activities),
               ],
             ),
           ),
@@ -214,24 +228,59 @@ class _DashboardScreenState extends State<DashboardScreen> {
 }
 
 const _weekdays = [
-  'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه', 'شنبه', 'یکشنبه',
+  'دوشنبه',
+  'سه‌شنبه',
+  'چهارشنبه',
+  'پنجشنبه',
+  'جمعه',
+  'شنبه',
+  'یکشنبه',
 ];
 
 const _months = [
-  'حمل', 'ثور', 'جوزا', 'سرطان', 'اسد', 'سنبله',
-  'میزان', 'عقرب', 'قوس', 'جدی', 'دلو', 'حوت',
+  'حمل',
+  'ثور',
+  'جوزا',
+  'سرطان',
+  'اسد',
+  'سنبله',
+  'میزان',
+  'عقرب',
+  'قوس',
+  'جدی',
+  'دلو',
+  'حوت',
 ];
 
 // Converts a Gregorian date to the Solar Hijri calendar used in Afghanistan.
 (int, int, int) _persianDate(DateTime date) {
-  const gregorianMonthDays = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];
+  const gregorianMonthDays = [
+    0,
+    31,
+    59,
+    90,
+    120,
+    151,
+    181,
+    212,
+    243,
+    273,
+    304,
+    334,
+  ];
   var year = date.year;
   final month = date.month;
   var solarYear = year <= 1600 ? 0 : 979;
   year -= year <= 1600 ? 621 : 1600;
   final adjustedYear = month > 2 ? year + 1 : year;
-  var days = 365 * year + (adjustedYear ~/ 4) - (adjustedYear ~/ 100) +
-      (adjustedYear ~/ 400) + gregorianMonthDays[month - 1] + date.day - 1;
+  var days =
+      365 * year +
+      (adjustedYear ~/ 4) -
+      (adjustedYear ~/ 100) +
+      (adjustedYear ~/ 400) +
+      gregorianMonthDays[month - 1] +
+      date.day -
+      1;
   solarYear += 33 * (days ~/ 12053);
   days %= 12053;
   solarYear += 4 * (days ~/ 1461);
@@ -246,133 +295,138 @@ const _months = [
 }
 
 class _DashboardData {
-  const _DashboardData(this.totals, this.breakdowns, this.activities);
+  const _DashboardData(this.totals, this.activities);
   final Map<String, int> totals;
-  final Map<String, List<Map<String, Object?>>> breakdowns;
   final List<Map<String, Object?>> activities;
-}
-
-class _RingGrid extends StatelessWidget {
-  const _RingGrid({required this.rows});
-  final List<Map<String, Object?>> rows;
-
-  @override
-  Widget build(BuildContext context) {
-    final total = rows.fold<int>(0, (sum, row) => sum + (row['amount'] as int));
-    final rings = List.generate(6, (index) {
-      final source = index < rows.length ? rows[index] : null;
-      final amount = source == null ? 0 : source['amount'] as int;
-      final share = total == 0 ? 0.0 : amount / total;
-      final label = source == null ? 'ثبت نشده' : source['label'] as String;
-      return PercentageRing(value: share, label: label);
-    });
-    return GridView.count(
-      physics: const NeverScrollableScrollPhysics(),
-      crossAxisCount: 3,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 4,
-      childAspectRatio: 1.16,
-      children: rings,
-    );
-  }
 }
 
 class _NetPanel extends StatelessWidget {
-  const _NetPanel({required this.activities});
+  const _NetPanel({required this.activities, required this.onViewAll});
   final List<Map<String, Object?>> activities;
+  final VoidCallback onViewAll;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      height: 136,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: godamPaleTeal,
         borderRadius: BorderRadius.circular(16),
       ),
-      child: ListView.separated(
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: activities.length,
-        separatorBuilder: (_, _) =>
-            const Divider(height: 8, color: godamDivider, thickness: 0.6),
-        itemBuilder: (context, index) {
-          final activity = activities[index];
-          final isSale = activity['kind'] == 'sale';
-          final color = isSale ? godamGreen : godamAmber;
-          final date = DateTime.tryParse(activity['date'] as String? ?? '');
-          final dateLabel = date == null
-              ? ''
-              : '${date.year}/${date.month}/${date.day}';
-          return SizedBox(
-            height: 48,
-            child: Row(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          for (var index = 0; index < activities.length; index++) ...[
+            if (index > 0)
+              const Divider(height: 4, color: godamDivider, thickness: 0.6),
+            _activityRow(activities[index]),
+          ],
+          const SizedBox(height: 2),
+          InkWell(
+            onTap: onViewAll,
+            borderRadius: BorderRadius.circular(11),
+            child: Center(
+              child: Container(
+                width: 79,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF99D6D6),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Text(
+                  'مشاهده همه',
+                  style: TextStyle(
+                    fontFamily: 'Kalameh',
+                    fontSize: 9,
+                    color: godamInk,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _activityRow(Map<String, Object?> activity) {
+    final isSale = activity['kind'] == 'sale';
+    final color = isSale ? godamGreen : godamAmber;
+    final date = DateTime.tryParse(activity['date'] as String? ?? '');
+    final dateLabel = date == null
+        ? ''
+        : '${date.year}/${date.month}/${date.day}';
+
+    return SizedBox(
+      height: 48,
+      child: Row(
+        children: [
+          Container(
+            width: 28,
+            height: 28,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.14),
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Icon(
+              isSale ? Icons.point_of_sale : Icons.receipt_long_outlined,
+              color: color,
+              size: 16,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                activity['label'] as String? ?? '',
+                textAlign: TextAlign.start,
+                style: const TextStyle(
+                  fontFamily: 'Kalameh',
+                  fontSize: 11,
+                  color: godamInk,
+                ),
+              ),
+              Text(
+                isSale ? 'رسید فروش' : 'مصرف ثبت‌شده',
+                textAlign: TextAlign.start,
+                style: const TextStyle(
+                  fontFamily: 'Kalameh',
+                  fontSize: 9,
+                  color: godamMuted,
+                ),
+              ),
+            ],
+          ),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 32,
-                  height: 32,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    isSale ? Icons.point_of_sale : Icons.receipt_long_outlined,
+                Text(
+                  ((activity['amount'] as int) / 100).toStringAsFixed(2),
+                  textAlign: TextAlign.start,
+                  style: TextStyle(
+                    fontFamily: 'Kalameh',
+                    fontSize: 12,
                     color: color,
-                    size: 16,
                   ),
                 ),
-                const SizedBox(width: 10),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      activity['label'] as String? ?? '',
-                      style: const TextStyle(
-                        fontFamily: 'Kalameh',
-                        fontSize: 11,
-                        color: godamInk,
-                      ),
-                    ),
-                    Text(
-                      isSale ? 'رسید فروش' : 'مصرف ثبت‌شده',
-                      style: const TextStyle(
-                        fontFamily: 'Kalameh',
-                        fontSize: 9,
-                        color: godamMuted,
-                      ),
-                    ),
-                  ],
-                ),
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      Text(
-                        ((activity['amount'] as int) / 100).toStringAsFixed(2),
-                        textAlign: TextAlign.left,
-                        style: TextStyle(
-                          fontFamily: 'Kalameh',
-                          fontSize: 12,
-                          color: color,
-                        ),
-                      ),
-                      Text(
-                        dateLabel,
-                        textAlign: TextAlign.left,
-                        style: const TextStyle(
-                          fontFamily: 'Kalameh',
-                          fontSize: 9,
-                          color: godamMuted,
-                        ),
-                      ),
-                    ],
+                Text(
+                  dateLabel,
+                  textAlign: TextAlign.start,
+                  style: const TextStyle(
+                    fontFamily: 'Kalameh',
+                    fontSize: 9,
+                    color: godamMuted,
                   ),
                 ),
               ],
             ),
-          );
-        },
+          ),
+        ],
       ),
     );
   }
